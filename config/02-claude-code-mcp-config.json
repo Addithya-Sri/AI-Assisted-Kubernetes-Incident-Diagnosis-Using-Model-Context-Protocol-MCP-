@@ -1,0 +1,22 @@
+{
+  "_comment": [
+    "Reference copy of the Claude Code MCP config (handbook artifact 02).",
+    "The LIVE config Claude Code reads is .mcp.json in the project root.",
+    "This file is identical and kept here purely as a documented reference.",
+    "",
+    "The three args are the entire safety story of the prototype:",
+    "  --readonly                    -> every write/exec tool is disabled",
+    "  --allowed-contexts=kind-...   -> the AI can only see the throwaway cluster",
+    "  --mask-secrets                -> secret values never enter the AI's context"
+  ],
+  "mcpServers": {
+    "k8s": {
+      "command": "mcp-k8s-go",
+      "args": [
+        "--readonly",
+        "--allowed-contexts=kind-prototype",
+        "--mask-secrets"
+      ]
+    }
+  }
+}

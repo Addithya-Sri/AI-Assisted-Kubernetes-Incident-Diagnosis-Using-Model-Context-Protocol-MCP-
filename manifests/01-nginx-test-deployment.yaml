@@ -1,0 +1,83 @@
+# ---------------------------------------------------------------------------
+# 01-nginx-test-deployment.yaml
+#
+# The small, deliberately-simple test app the AI assistant diagnoses.
+#
+# Two nginx replicas behind a ClusterIP Service. This is intentionally boring:
+# we want a healthy baseline that we can break in ONE specific way at a time
+# (see scripts/03-break-it-scenarios.sh), so each diagnosis is clean to read.
+#
+# Why each field matters for the prototype:
+#   - name: nginx-demo  ........ the break/revert commands target this exact name
+#   - container name: nginx .... `kubectl set image/resources ... -c nginx` needs it
+#   - replicas: 2 .............. gives the AI more than one pod to reason about
+#   - livenessProbe httpGet / .. Scenario B patches this path to force CrashLoopBackOff
+#   - resources.limits.memory .. Scenario C lowers this to force OOMKilled
+#
+# Apply with:   kubectl apply -f manifests/01-nginx-test-deployment.yaml
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-demo
+  labels:
+    app: nginx-demo
+    managed-by: k8s-mcp-prototype
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx-demo
+  template:
+    metadata:
+      labels:
+        app: nginx-demo
+    spec:
+      containers:
+        - name: nginx
+          # Pinned tag (not :latest) so the healthy baseline is reproducible.
+          image: nginx:1.25
+          ports:
+            - name: http
+              containerPort: 80
+          # Liveness probe targets "/" which nginx always serves with 200.
+          # Scenario B repoints this path at a URL nginx returns 404 for,
+          # which makes the kubelet repeatedly kill & restart the container.
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          # A comfortable memory limit for the healthy baseline.
+          # Scenario C drops the limit to 10Mi so the container is OOMKilled.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-demo
+  labels:
+    app: nginx-demo
+    managed-by: k8s-mcp-prototype
+spec:
+  type: ClusterIP
+  selector:
+    app: nginx-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,19 @@
+# Captured demo runs — keep the template tracked, ignore real transcripts
+# (remove this line if you decide to commit transcripts as demo artifacts)
+transcripts/
+
+# Kubeconfig / credentials — never commit these
+*.kubeconfig
+kubeconfig
+.kube/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/
+
+# Logs
+*.log

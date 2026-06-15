@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "k8s": {
+      "command": "mcp-k8s-go",
+      "args": [
+        "--readonly",
+        "--allowed-contexts=kind-prototype",
+        "--mask-secrets"
+      ]
+    }
+  }
+}

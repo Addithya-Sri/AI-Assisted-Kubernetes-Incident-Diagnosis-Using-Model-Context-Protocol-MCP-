@@ -1,0 +1,8 @@
+# Keep shell scripts LF so they run correctly in bash / Git Bash / Linux.
+*.sh text eol=lf
+
+# PowerShell scripts are fine as CRLF on Windows.
+*.ps1 text eol=crlf
+
+# Normalize everything else to LF in the repo.
+* text=auto eol=lf
