@@ -23,7 +23,9 @@ param(
     [string]$Action
 )
 
-$ErrorActionPreference = "Stop"
+# Note: we use "Continue" (not "Stop"). kubectl writes normal output to stderr,
+# and under Windows PowerShell 5.1 "Stop" would turn that into a fatal error.
+$ErrorActionPreference = "Continue"
 $Deploy    = "deployment/nginx-demo"
 $Container = "nginx"
 

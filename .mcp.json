@@ -1,8 +1,10 @@
 {
   "mcpServers": {
     "k8s": {
-      "command": "mcp-k8s-go",
+      "command": "npx",
       "args": [
+        "-y",
+        "@strowk/mcp-k8s@latest",
         "--readonly",
         "--allowed-contexts=kind-prototype",
         "--mask-secrets"

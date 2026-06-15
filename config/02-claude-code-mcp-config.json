@@ -1,8 +1,16 @@
 {
   "_comment": [
-    "Reference copy of the Claude Code MCP config (handbook artifact 02).",
-    "The LIVE config Claude Code reads is .mcp.json in the project root.",
-    "This file is identical and kept here purely as a documented reference.",
+    "Reference copy of the MCP config. The LIVE files the AI clients read are:",
+    "  - .mcp.json          -> Claude Code  (command: npx)",
+    "  - .cursor/mcp.json   -> Cursor       (command: cmd /c npx, for Windows)",
+    "",
+    "We run the server via `npx @strowk/mcp-k8s` so no Go install is needed.",
+    "The handbook's original `go install github.com/strowk/mcp-k8s-go` still",
+    "works if you prefer a native binary; then set command to 'mcp-k8s-go'.",
+    "",
+    "On Windows, MCP clients spawn processes without a shell, and `npx` is a",
+    "batch shim, so Cursor needs the `cmd /c` wrapper. Claude Code resolves",
+    "npx itself, so .mcp.json can call npx directly.",
     "",
     "The three args are the entire safety story of the prototype:",
     "  --readonly                    -> every write/exec tool is disabled",
@@ -11,8 +19,10 @@
   ],
   "mcpServers": {
     "k8s": {
-      "command": "mcp-k8s-go",
+      "command": "npx",
       "args": [
+        "-y",
+        "@strowk/mcp-k8s@latest",
         "--readonly",
         "--allowed-contexts=kind-prototype",
         "--mask-secrets"

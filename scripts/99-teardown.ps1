@@ -4,7 +4,9 @@
 #
 # Usage:   powershell -File scripts\99-teardown.ps1
 # ---------------------------------------------------------------------------
-$ErrorActionPreference = "Stop"
+# "Continue" (not "Stop"): kind writes normal progress to stderr, which under
+# Windows PowerShell 5.1 "Stop" would misread as a fatal error.
+$ErrorActionPreference = "Continue"
 $ClusterName = "prototype"
 
 Write-Host "==> Deleting kind cluster '$ClusterName'..."

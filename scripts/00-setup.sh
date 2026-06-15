@@ -20,11 +20,18 @@ CONTEXT="kind-${CLUSTER_NAME}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MANIFEST="${SCRIPT_DIR}/../manifests/01-nginx-test-deployment.yaml"
 
+# Kubernetes node image. Pinned to a cgroup-v1-compatible version: kind's
+# newest default image (v1.36.x) fails to start the control plane on Docker
+# engines still using cgroup v1 (common on Docker Desktop + WSL2). v1.30.4
+# starts cleanly on cgroup v1 or v2. Override with: NODE_IMAGE=... bash 00-setup.sh
+NODE_IMAGE="${NODE_IMAGE:-kindest/node:v1.30.4}"
+
 echo "==> [1/4] Creating disposable kind cluster '${CLUSTER_NAME}'..."
 if kind get clusters 2>/dev/null | grep -qx "${CLUSTER_NAME}"; then
   echo "    Cluster '${CLUSTER_NAME}' already exists — reusing it."
 else
-  kind create cluster --name "${CLUSTER_NAME}"
+  echo "    Using node image: ${NODE_IMAGE}"
+  kind create cluster --name "${CLUSTER_NAME}" --image "${NODE_IMAGE}"
 fi
 
 echo "==> [2/4] Selecting context '${CONTEXT}'..."
@@ -44,9 +51,10 @@ cat <<'EOF'
 Baseline is live. You should see two Running pods above.
 
 Next:
-  1. Make sure mcp-k8s-go is installed and on your PATH:
-       go install github.com/strowk/mcp-k8s-go@latest
-  2. Open this folder in Claude Code (it reads .mcp.json automatically).
+  1. Verify the MCP server runs (no Go needed; uses npx):
+       npx -y @strowk/mcp-k8s@latest --version
+  2. Open this folder in Cursor or Claude Code; it reads the MCP config
+     (.cursor/mcp.json for Cursor, .mcp.json for Claude Code) automatically.
   3. Ask the baseline question (see prompts/diagnosis-prompts.md):
        "Can you check the health of my cluster and describe the
         nginx-demo deployment?"

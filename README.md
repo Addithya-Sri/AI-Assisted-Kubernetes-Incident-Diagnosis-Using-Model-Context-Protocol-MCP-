@@ -95,14 +95,17 @@ Install these first. On Windows, [Chocolatey](https://chocolatey.org/) or
 | Tool          | Why                                  | Install (Windows)                   | Verify              |
 |---------------|--------------------------------------|-------------------------------------|---------------------|
 | Docker        | `kind` runs the cluster in Docker    | Docker Desktop                      | `docker info`       |
-| kind          | Creates the disposable cluster       | `choco install kind`                | `kind version`      |
-| kubectl       | Talks to the cluster                 | `choco install kubernetes-cli`      | `kubectl version`   |
-| Go            | To install the MCP server            | `choco install golang`              | `go version`        |
-| mcp-k8s-go    | The MCP server itself                | `go install github.com/strowk/mcp-k8s-go@latest` | `mcp-k8s-go --version` |
-| Claude Code   | The AI assistant                     | already installed                   | `claude --version`  |
+| kind          | Creates the disposable cluster       | `winget install Kubernetes.kind`    | `kind version`      |
+| kubectl       | Talks to the cluster                 | `winget install Kubernetes.kubectl` | `kubectl version`   |
+| Node.js       | Runs the MCP server via `npx`        | `winget install OpenJS.NodeJS`      | `node --version`    |
+| MCP server    | `@strowk/mcp-k8s` — run with `npx`   | *(no install — `npx` fetches it)*   | `npx -y @strowk/mcp-k8s@latest --version` |
+| Cursor / Claude Code | The AI assistant              | already installed                   | —                   |
 
-> After `go install`, make sure `%USERPROFILE%\go\bin` (Windows) or
-> `$GOPATH/bin` is on your `PATH`, or Claude Code won't find `mcp-k8s-go`.
+> **No Go required.** The handbook used `go install github.com/strowk/mcp-k8s-go`,
+> but the same server ships as the npm package **`@strowk/mcp-k8s`**, so we run
+> it with `npx` and skip the Go toolchain entirely. If you prefer a native
+> binary, `go install ...` still works — just set the config `command` to
+> `mcp-k8s-go`.
 
 ## Quick start
 
@@ -137,14 +140,35 @@ bash scripts/99-teardown.sh
 ### Windows (PowerShell)
 
 ```powershell
+# 1. Stand up the disposable cluster + healthy baseline
+#    (pins a cgroup-v1-compatible node image; see Troubleshooting)
 powershell -ExecutionPolicy Bypass -File scripts\00-setup.ps1
-go install github.com/strowk/mcp-k8s-go@latest
-# open in Claude Code, ask the baseline prompt, then:
+
+# 2. (Optional) confirm the MCP server runs — no Go needed:
+npx -y @strowk/mcp-k8s@latest --version
+
+# 3. Open this folder in Cursor; it reads .cursor/mcp.json. Connect the
+#    'k8s' server (Settings -> MCP), then ask the baseline prompt.
+
+# 4. Break -> diagnose -> revert:
 powershell -File scripts\03-break-it-scenarios.ps1 A break
-# diagnose, then revert:
 powershell -File scripts\03-break-it-scenarios.ps1 A revert
 powershell -File scripts\99-teardown.ps1
 ```
+
+### Connecting in Cursor
+
+Cursor reads MCP config from [`.cursor/mcp.json`](.cursor/mcp.json) (already in
+this repo) — a different file from Claude Code's `.mcp.json`, but the same idea.
+
+1. Open this folder in Cursor.
+2. **Settings → MCP** (or **Tools & Integrations → MCP**). You should see a
+   server named **`k8s`**. Toggle it on / click refresh.
+3. Once it connects, expand it to see the **tools** it exposes (list pods, get
+   events, read logs, …). These come from the `@strowk/mcp-k8s` server, not from
+   files in this repo.
+4. In a Cursor chat (Agent mode), ask the baseline prompt from
+   [prompts/diagnosis-prompts.md](prompts/diagnosis-prompts.md).
 
 All the prompts to copy/paste are in
 [prompts/diagnosis-prompts.md](prompts/diagnosis-prompts.md). A tight demo
@@ -186,7 +210,9 @@ call). Capture that exchange; it's the safety story. Details in
 ```
 .
 ├── README.md                              # you are here
-├── .mcp.json                              # LIVE Claude Code MCP config (read-only k8s)
+├── .mcp.json                              # LIVE Claude Code MCP config (npx, read-only k8s)
+├── .cursor/
+│   └── mcp.json                           # LIVE Cursor MCP config (cmd /c npx, read-only k8s)
 ├── manifests/
 │   └── 01-nginx-test-deployment.yaml      # the test app: 2x nginx + Service
 ├── config/
@@ -210,9 +236,11 @@ call). Capture that exchange; it's the safety story. Details in
 
 | Symptom                                          | Likely cause / fix                                                                 |
 |--------------------------------------------------|------------------------------------------------------------------------------------|
-| Claude Code shows no `k8s` MCP server            | `mcp-k8s-go` not on `PATH`. Check `mcp-k8s-go --version`; add Go's bin dir to PATH. |
+| Claude Code shows no `k8s` MCP server            | Check `npx -y @strowk/mcp-k8s@latest --version` runs. Ensure Node.js is installed and `.mcp.json` is present. |
 | AI says it can't see any cluster                 | Wrong context. Run `kubectl config use-context kind-prototype`; it must match `--allowed-contexts`. |
 | `kind create cluster` hangs or errors            | Docker isn't running. Start Docker Desktop, then re-run `00-setup`.                |
+| `kind` fails at **"Starting control-plane"** with a `cgroup v1 is deprecated` warning | Your Docker uses cgroup v1; kind's newest default image needs cgroup v2. The setup script already pins `kindest/node:v1.30.4` which works on cgroup v1. To create manually: `kind create cluster --name prototype --image kindest/node:v1.30.4`. |
+| Cursor shows no `k8s` MCP server                 | Cursor reads `.cursor/mcp.json` (not `.mcp.json`). On Windows it uses `cmd /c npx`; confirm Node is installed (`node --version`). Refresh MCP in Settings. |
 | Pods stuck `Pending` on a fresh cluster          | Give the node a minute; re-check `kubectl get pods -w`.                            |
 | AI tries to fix the cluster                      | It shouldn't be able to — confirm `--readonly` is present in `.mcp.json`.          |
 | Pods didn't recover after `revert`               | Re-run `... <scenario> revert`, then `kubectl rollout status deployment/nginx-demo`. |

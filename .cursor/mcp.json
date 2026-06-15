@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "k8s": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@strowk/mcp-k8s@latest",
+        "--readonly",
+        "--allowed-contexts=kind-prototype",
+        "--mask-secrets"
+      ]
+    }
+  }
+}
